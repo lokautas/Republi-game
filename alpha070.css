@@ -1,0 +1,41 @@
+/* Alpha 0.70 — ministries and strategic command: a narrow inspector; the map stays primary. */
+:root {--state-brass:#d8bf8c;--state-muted:#a8b5a9;--state-stone:#263133}
+.side .state-keygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.state-score{min-width:0;background:#1a292b;border:1px solid #505d56;border-radius:4px;padding:9px 10px}
+.state-score strong{display:block;color:#ecd9ab;font:20px/1.2 Georgia,serif;overflow-wrap:anywhere}
+.state-score small{display:block;color:#a6b1a7;font-size:10px;letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+.state-explain{color:#b4c0b9;line-height:1.55;border-left:2px solid #ac9363;padding-left:9px;font-size:12px;margin:10px 0 13px}
+.state-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(105deg,#344541,#202d31);border:1px solid #697363;padding:10px;margin:11px 0;border-radius:4px}
+.state-banner>div{min-width:0}.state-banner b{display:block;color:#e3d8bb;font-size:14px}.state-banner small{display:block;color:#a7b2aa;font-size:11px}
+.state-roundel{font:30px Georgia;color:#e8c98e;padding:0 10px}
+.state-avatar{width:45px;height:53px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #817963;background:radial-gradient(circle at 35% 20%,#647069,#283a36 65%,#182728);font:20px Georgia;color:#eee1c6;box-shadow:inset 0 0 14px #131c1c}
+.state-choices{display:grid;gap:5px;margin:7px 0 9px}
+.state-choice{display:block;min-width:0;text-align:left;width:100%;padding:8px 10px;background:#1d2b2d;border:1px solid #52645d;min-height:44px}
+.state-choice.active{background:#484b3b;border-color:#c3a97a}
+.state-choice b{display:block;font-size:12px;color:#e0d9c6}.state-choice small{display:block;color:#a5b3aa;font-size:10px;font-weight:400;margin-top:2px;white-space:normal}
+.state-officer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;background:#202e2f;border:1px solid #52645d;padding:9px;margin:8px 0;align-items:center}
+.state-officer.appointed{border-color:#b59e6b;background:#2c3834}.state-officer strong{color:#e5d5ad}.state-officer-button{grid-column:1/-1;display:flex;justify-content:flex-end}.state-officer-button button{min-width:120px}
+.state-metrics{display:flex;gap:9px;flex-wrap:wrap;font-size:10px;color:#b5c3b9;margin:5px 0}.state-metrics b{color:#efdbb6}
+.state-theater{background:#292c2d;border:1px solid #9a6f5f;border-left:3px solid #d27b6b;margin:11px 0;padding:10px}
+.state-theater-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#f0d7b6;margin-bottom:8px}.state-theater-heading span{font-size:10px;color:#d2b5a9}
+.state-orders{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}.state-orders button{font-size:11px;padding:8px 9px}
+.state-empty{border:1px dashed #64736a;border-radius:4px;background:#1b2b2c;color:#b2bfb4;padding:12px;margin:8px 0}
+.state-compact-actions{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 9px}.state-compact-actions button{flex:1 1 112px}
+.state-advanced{background:#263535;border:1px dashed #a4936c;padding:10px;margin:8px 0}
+.state-ledger,.state-dossier{background:#1b292b;border:1px solid #4d615d;padding:10px;margin:10px 0}.state-dossier p{margin:4px 0;font-size:12px}
+.state-budget{background:#1a292b;border:1px solid #526058;padding:5px 10px}
+.state-budgetrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #344640;min-width:0}.state-budgetrow:last-child{border-bottom:0}.state-budgetrow>div:first-child{min-width:0}.state-budgetrow b{font-size:12px}.state-budgetrow small{display:block;font-size:10px;color:#a5b4aa;line-height:1.4}
+.state-stepper{display:flex;align-items:center;gap:5px;flex-shrink:0}.state-stepper button{min-width:31px;height:34px;padding:4px 7px}.state-stepper strong{min-width:42px;text-align:center;color:#e8d1a1;font-size:12px}
+.state-budget-total{background:#273331;padding:9px 10px;border:1px solid #6f735e;color:#ead8ba;margin:5px 0 10px}.state-budget-total small{display:block;color:#a3b2a7}
+.state-sectorgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.state-sector{border:1px solid #52645d;background:#243233;padding:8px;display:flex;gap:8px;align-items:center;min-width:0}.state-sector>span{font-size:20px;color:#dac193}.state-sector>div{min-width:0;flex:1}.state-sector b{display:block;font-size:11px}.state-sector small{color:#a6b6ab;display:block;font-size:10px}
+.state-meter{height:3px;background:#1a2726;margin-top:6px}.state-meter i{display:block;background:#a4a985;height:100%}
+.state-trend{display:block;width:100%;height:auto;background:#202f31;border:1px solid #57615a;margin:5px 0 8px}
+.state-law,.state-ministry{border:1px solid #56645e;background:#1c2a2c;padding:10px;margin:9px 0}.state-law>strong{display:block;color:#e8d7b7}.state-law>small{display:block;color:#acbbb0;margin:3px 0 9px}
+.state-law-options{display:flex;gap:5px;flex-wrap:wrap}.state-law-options button{flex:1 1 130px;font-size:11px;padding:7px 9px;min-height:40px}
+.state-vote{padding:9px;margin-top:13px;background:#263931;border:1px solid #779070}.state-vote.rejected{background:#392b2c;border-color:#987274}.state-warn{background:#43332e;border:1px solid #a87c65;color:#f0d3bd;padding:9px}
+.state-minister-top{display:flex;align-items:center;gap:9px}.state-minister-top>div{flex:1;min-width:0}.state-minister-top b,.state-minister-top small{display:block}.state-minister-top small{font-size:10px;color:#a9b5aa}.state-minister-top button{font-size:11px;padding:5px 8px}
+.state-ministry .eyebrow{margin-top:11px}.state-party{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #40524b}.state-party i{height:10px;width:10px;border-radius:2px;flex-shrink:0}.state-party span{flex:1}.state-party b{color:#dfd3b6}
+.state-extra{font-size:10px;opacity:.95;margin-top:4px}
+@media (min-width:1100px){.workspace{grid-template-columns:minmax(0,1fr) minmax(328px,380px)}.workspace.drawer-closed{grid-template-columns:minmax(0,1fr) 0}}
+@media (max-width:740px){.state-sectorgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.state-officer{gap:7px}}
+@media (max-width:400px){.state-keygrid{grid-template-columns:repeat(2,minmax(0,1fr))}.state-sectorgrid{grid-template-columns:1fr}.state-budgetrow{flex-wrap:wrap}.state-stepper{margin-left:auto}}
