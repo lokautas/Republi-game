@@ -1,0 +1,69 @@
+/* Alpha 0.80 — The Living Atlas: map-led grand-strategy interface. */
+:root {--gold:#d8c49b;--panel:#111a1e;--ink:#111a1e}
+html,body{height:100%;height:100dvh;min-height:0;margin:0;overflow:hidden;background:#101b22}
+body{display:flex;flex-direction:column;max-height:100dvh}
+.top{flex:0 0 auto;min-height:53px!important;padding:4px 12px!important;background:linear-gradient(180deg,#1d2629,#111a1e)!important}
+.brand em{letter-spacing:1px!important}
+.nav{flex:0 0 auto;min-height:38px!important;justify-content:flex-start!important;overscroll-behavior-x:contain;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{min-height:38px;padding:8px 12px!important;font-size:11px}
+.workspace,.workspace.drawer-closed{flex:1 1 auto!important;height:auto!important;min-height:0!important;position:relative;overflow:hidden}
+.mapbox{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;background:#27434b}
+.mapbox::after{box-shadow:inset 0 0 24px #0e161b60!important;pointer-events:none}
+.mapbox svg{width:100%!important;height:100%!important;min-height:0!important;touch-action:none}
+.feed{flex:0 0 41px;min-height:41px!important;max-height:41px!important}
+.feedtitle{padding:7px 10px;min-width:106px}
+.feeditems .headline{padding:5px 12px;min-width:250px}
+.mapoverlay{top:12px!important;left:12px!important;min-width:unset!important;max-width:185px;padding:6px 11px!important;border:1px solid #6f7d71!important;background:#101a1eb9!important;box-shadow:0 2px 9px #0b141490!important;backdrop-filter:blur(8px)}
+.mapoverlay .eyebrow{font-size:10px!important;letter-spacing:1.6px!important}
+.mapoverlay .small{font-size:9px!important}
+#statebrief{top:76px!important;left:12px!important;min-width:0!important;max-width:180px!important;padding:7px 10px!important;border:1px solid #65766ba6!important;background:#0d191dc2!important;backdrop-filter:blur(8px)}
+#statebrief .eyebrow{font-size:8px!important;letter-spacing:1.4px!important;color:#c1bba4}
+#statebrief .brief-title{font:15px Georgia!important}
+#statebrief .brief-value{font-size:10px!important;line-height:1.28;margin-top:3px!important}
+#statebrief .brief-value:nth-child(n+4){display:none}
+#province-focus{top:163px!important;left:12px!important;width:185px!important;background:#0f1d21e8!important;backdrop-filter:blur(10px);padding:8px!important}
+#drawer-toggle{top:12px!important;right:13px!important;height:38px;width:42px;background:#1a272acb!important;backdrop-filter:blur(9px)}
+.side{background:linear-gradient(165deg,#1b252aeF,#0d181cf7)!important;backdrop-filter:blur(10px)}
+.maphint{display:none!important}
+.maptoolbar,.workspace.drawer-closed .maptoolbar{right:13px!important;left:13px!important;bottom:12px!important;max-width:unset!important;display:flex!important;flex-wrap:nowrap!important;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:4px!important;padding:3px 1px 5px!important;z-index:5}
+.maptoolbar::-webkit-scrollbar{display:none}
+.maptoolbar button{flex:0 0 auto!important;min-height:36px!important;border:1px solid #53676b!important;background:#0c1a21e4!important;padding:6px 12px!important;font-size:11px!important;box-shadow:0 2px 10px #0006!important;backdrop-filter:blur(8px)}
+.maptoolbar button.active{background:#807451e8!important;border-color:#cfbd91!important;color:#fff4d8!important}
+#world-alerts,.workspace.drawer-closed #world-alerts{left:13px!important;right:13px!important;bottom:66px!important;pointer-events:none}
+.alert-chip{background:#172a2dd5!important;border-color:#5a7778!important;padding:4px 7px!important;font-size:9px!important}
+#miniworld{display:none!important}
+.province{transition:stroke .12s,filter .12s!important}
+.province:hover{stroke:#f6daa5!important;stroke-width:1.8!important}
+@media (min-width:980px){.side{width:min(330px,30vw)!important}.maptoolbar,.workspace.drawer-closed .maptoolbar{right:355px!important}.workspace.drawer-closed .maptoolbar{right:13px!important}.mapoverlay{max-width:220px}#statebrief{max-width:200px!important}}
+@media (max-width:720px){
+ .top{padding:3px 8px!important;min-height:52px!important}
+ .brand{min-width:102px!important;padding-right:6px!important}
+ .brand strong{font-size:18px!important;letter-spacing:1.2px!important}
+ .brand em{font-size:8px!important;letter-spacing:.25px!important;white-space:nowrap}
+ .topstats .stat:nth-child(n+2){display:none!important}
+ .topstats .stat{min-width:66px}
+ .clock{min-width:157px!important;flex:0 0 157px!important}
+ .clock .datetime{font-size:10px!important}
+ .nav{min-height:39px!important}
+ .nav button{min-height:39px;padding:9px 11px!important;font-size:10px!important}
+ .workspace,.workspace.drawer-closed{height:auto!important;min-height:0!important;max-height:none!important}
+ .mapoverlay{top:9px!important;left:9px!important;max-width:133px!important;padding:5px 8px!important}
+ .mapoverlay .small{display:none!important}
+ #statebrief{top:48px!important;left:9px!important;max-width:139px!important;padding:5px 8px!important}
+ #statebrief .eyebrow{display:none!important}
+ #statebrief .brief-title{font-size:13px!important}
+ #statebrief .brief-value{font-size:9px!important}
+ #statebrief .brief-value:nth-child(n+3){display:none!important}
+ #province-focus{top:99px!important;left:9px!important;width:160px!important;padding:6px!important}
+ #drawer-toggle{top:9px!important;right:9px!important;height:37px!important}
+ .maptoolbar,.workspace.drawer-closed .maptoolbar{left:8px!important;right:8px!important;bottom:8px!important;gap:3px!important}
+ .maptoolbar button{font-size:10px!important;min-height:36px!important;padding:7px 10px!important}
+ #world-alerts,.workspace.drawer-closed #world-alerts{left:9px!important;right:9px!important;bottom:60px!important}
+ .feed{flex-basis:37px!important;min-height:37px!important;max-height:37px!important}
+ .feedtitle{min-width:94px!important;padding:5px 8px!important;font-size:10px!important}
+ .feedtitle .small{font-size:8px}
+ .feeditems .headline{font-size:9px!important;padding:3px 8px!important}
+ .side{right:8px!important;top:8px!important;bottom:8px!important}
+}
+@media(max-height:520px){.top{min-height:41px!important}.nav{min-height:34px!important}.nav button{min-height:34px;padding:6px 10px!important}.feed{flex-basis:31px!important;min-height:31px!important;max-height:31px!important}}
