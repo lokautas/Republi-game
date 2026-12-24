@@ -237,6 +237,38 @@ function borderEdges(p){let out='';const cs=p.corners;for(const [direction,path]
  ]){let next=direction==='right'?cellGrid.get(`${p.r},${p.c+1}`):direction==='bottom'?cellGrid.get(`${p.r+1},${p.c}`):direction==='left'?cellGrid.get(`${p.r},${p.c-1}`):cellGrid.get(`${p.r-1},${p.c}`);if(next?.country===p.country)continue;let stroke=(p.country===selected||next?.country===selected)?'#ead4a6':'#252b2b';let width=(p.country===selected||next?.country===selected)?'2.6':'2';out+=`<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${width}" opacity=".98"/>`}
  return out
 }
+
+// Deterministic cartographic layers, cached by zoom band and map mode.
+const atlasCache070=new Map();
+function atlas070(ps,cs,v,mode){
+ const band=v.w<550?2:v.w<900?1:0,key=band+':'+mode;
+ if(atlasCache070.has(key))return atlasCache070.get(key);
+ const rnd=(n,k)=>{let x=Math.sin(n*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+ const by=new Map(ps.map(p=>[p.id,p]));
+ const path=(d,stroke,width,extra='')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" '+extra+'/>';
+ let out='<g pointer-events="none">';
+ for(let i=0;i<ps.length;i++){
+ const p=ps[i],x=p.x,y=p.y;
+ out+='<clipPath id="atlasclip'+i+'"><path d="'+p.path+'"/></clipPath><g clip-path="url(#atlasclip'+i+')">';
+ if(p.terrain==='mountain'||p.terrain==='hills'){
+ let count=p.terrain==='mountain'?7:4;
+ for(let j=0;j<count;j++){let xx=x+(rnd(i,j+1)-.5)*43,yy=y+(rnd(i,j+19)-.5)*34,h=7+rnd(i,j+32)*(p.terrain==='mountain'?19:7),w=h*.8;
+ out+='<path d="M'+(xx-w)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'Z" fill="#253b35" opacity=".65"/><path d="M'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'L'+(xx+2)+' '+(yy-3)+'Z" fill="#c1c2a3" opacity=".55"/>';
+ if(h>17)out+='<path d="M'+(xx-h*.25)+' '+(yy-h*.7)+'L'+xx+' '+(yy-h)+'L'+(xx+h*.3)+' '+(yy-h*.65)+'L'+xx+' '+(yy-h*.76)+'Z" fill="#e1e2d4" opacity=".8"/>';
+ }
+ }else if(p.terrain==='forest'){
+ for(let j=0;j<20;j++){let xx=x+(rnd(i,j+2)-.5)*55,yy=y+(rnd(i,j+31)-.5)*43,h=3+rnd(i,j+60)*5;out+='<path d="M'+(xx-h*.65)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+h*.65)+' '+yy+'Z" fill="#183c2b" opacity=".62"/>'}
+ }else{for(let j=0;j<5;j++){let xx=x+(rnd(i,j+2)-.5)*40,yy=y+(rnd(i,j+19)-.5)*30;out+='<rect x="'+xx+'" y="'+yy+'" width="10" height="5" transform="rotate(-18 '+xx+' '+yy+')" fill="'+(j%2?'#b8b27b':'#354c32')+'" opacity=".22"/>'}}
+ out+='</g>';
+ }
+ // Route between cities using connected land provinces, avoiding mountain passes when possible.
+ function route(a,b){let start=by.get(a.province),goal=by.get(b.province);if(!start||!goal)return [];let open=[start.id],dist=new Map([[start.id,0]]),prev=new Map();while(open.length){open.sort((u,v)=>dist.get(u)-dist.get(v));let id=open.shift();if(id===goal.id){let arr=[goal];while(prev.has(id)){id=prev.get(id);arr.unshift(by.get(id))}return arr}let p=by.get(id);for(let n of p.neighbors){let q=by.get(n);if(!q)continue;let d=dist.get(id)+Math.hypot(p.x-q.x,p.y-q.y)*(q.terrain==='mountain'?2.8:q.terrain==='forest'?1.25:1);if(d<(dist.get(n)??Infinity)){dist.set(n,d);prev.set(n,id);if(!open.includes(n))open.push(n)}}}return []}
+ let links=new Map();for(let i=0;i<cs.length;i++){let a=cs[i];let near=cs.map((b,j)=>({b,j,d:Math.hypot(a.x-b.x,a.y-b.y)})).filter(q=>q.j!==i).sort((a,b)=>a.d-b.d).slice(0,3);for(let q of near){let k=[i,q.j].sort((a,b)=>a-b).join(':');if(!links.has(k))links.set(k,{a,b:q.b,rail:q===near[0]||a.type==='Capital'&&q.b.type==='Capital'})}}
+ for(let {a,b,rail} of links.values()){let pts=route(a,b);if(pts.length<2)continue;let d='M'+pts[0].x+' '+pts[0].y;for(let j=1;j<pts.length;j++){let p=pts[j-1],q=pts[j];d+=' Q'+((p.x+q.x)/2+3)+' '+((p.y+q.y)/2-3)+' '+q.x+' '+q.y}out+=path(d,'#252b28',rail?3.5:2.5,'opacity=".8"');out+=path(d,rail?'#bdb7a1':'#d0b886',rail?1.8:1.15,'opacity=".8"');if(rail)out+=path(d,'#32332f',1.8,'stroke-dasharray="1 4" opacity=".95"')}
+ for(let i=0;i<cs.length;i++){let c=cs[i],x=c.x,y=c.y;for(let j=0;j<(band?15:7);j++){let xx=x+(rnd(i,j+1)-.5)*23,yy=y+(rnd(i,j+22)-.5)*19;out+='<rect x="'+xx+'" y="'+yy+'" width="'+(2+rnd(i,j+44)*4)+'" height="'+(2+rnd(i,j+66)*3)+'" fill="#c7bca2" stroke="#42413b" stroke-width=".55" opacity=".85"/>'}let p=by.get(c.province);if(p&&p.neighbors.length<4)out+=path('M'+(x+6)+' '+(y+6)+'v9m-4-4q4 6 8 0','#b9d1d1',1.5)}
+ out+='</g>';atlasCache070.set(key,out);return out;
+}
+
 function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  let content=`<defs>
  <linearGradient id="sea050" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#27465a"/><stop offset=".52" stop-color="#203c47"/><stop offset="1" stop-color="#31464c"/></linearGradient>
@@ -251,17 +283,10 @@ function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  <text x="38" y="300" transform="rotate(-90 38 300)" fill="#a1b4b1" font="italic 21px Georgia" letter-spacing="8" opacity=".44" pointer-events="none">WESTERN SEA</text>
  <text x="1174" y="320" transform="rotate(90 1174 320)" fill="#a1b4b1" font="italic 19px Georgia" letter-spacing="8" opacity=".44" pointer-events="none">EASTERN SEA</text>
  <g id="provinces050">`;
- for(const p of provinces){const isFocus=w.focus===p.id;const owned=controlled(p);content+=`<path class="province" data-province="${p.id}" tabindex="0" role="button" aria-label="${ESC(defs[p.country].name)} ${ESC(p.terrain)} province" d="${p.path}" fill="${provinceColor(p)}" stroke="${isFocus?'#f7d8a2':'#243330'}" stroke-width="${isFocus?2.8:.6}" ${isFocus?'filter="url(#shadow050)"':''}/>`;if(owned!==p.country)content+=`<path d="${p.path}" fill="url(#occupied050)" pointer-events="none"/>`;if(g.war?.rebelCities?.some(id=>cities.some(c=>c.id===id&&c.province===p.id)))content+=`<path d="${p.path}" fill="#be5d55" fill-opacity=".65" stroke="#f0aa89" stroke-width="3" pointer-events="none"/>`;}
+ for(const p of provinces){const isFocus=w.focus===p.id;const owned=controlled(p);content+=`<path class="province" data-province="${p.id}" tabindex="0" role="button" aria-label="${ESC(defs[p.country].name)} ${ESC(p.terrain)} province" d="${p.path}" fill="${provinceColor(p)}" stroke="${isFocus?'#f7d8a2':'#243330'}" stroke-width="${isFocus?2.8:.32}" ${isFocus?'filter="url(#shadow050)"':''}/>`;if(owned!==p.country)content+=`<path d="${p.path}" fill="url(#occupied050)" pointer-events="none"/>`;if(g.war?.rebelCities?.some(id=>cities.some(c=>c.id===id&&c.province===p.id)))content+=`<path d="${p.path}" fill="#be5d55" fill-opacity=".65" stroke="#f0aa89" stroke-width="3" pointer-events="none"/>`;}
  content+=`</g><g pointer-events="none"><rect width="1200" height="720" filter="url(#relief050)" opacity=".09" style="mix-blend-mode:overlay"/>`;
- for(const p of provinces){if(p.terrain==='mountain'){let {x,y}=p;content+=`<path d="M${(x-10).toFixed(0)} ${y+7}l10 -19 11 19m-12-3 5 -10 8 13" fill="none" stroke="#283f3a" stroke-width="2" opacity=".52"/>`}else if(p.terrain==='forest'&&hash(p.c,p.r,48)>.42){let {x,y}=p;content+=`<path d="M${x-4} ${y+5}l4 -15 5 15m-4-1 5 -12 4 12" stroke="#254536" stroke-width="1.7" fill="none" opacity=".4"/>`}}
- content+=`<path d="M140 107C230 153 280 230 333 296S436 443 530 511 613 592 659 695" fill="none" stroke="#395f67" stroke-width="13" opacity=".6"/><path d="M140 107C230 153 280 230 333 296S436 443 530 511 613 592 659 695" fill="none" stroke="#8fb0ab" stroke-width="2" opacity=".75"/>
- <path d="M875 92Q810 186 859 263T816 444 735 540 784 702" fill="none" stroke="#426e70" stroke-width="8" opacity=".5"/><path d="M875 92Q810 186 859 263T816 444 735 540 784 702" fill="none" stroke="#8bb1a3" stroke-width="1.8" opacity=".7"/>`;
+ content+=atlas070(provinces,cities,view,w.mode);
  for(const p of provinces){content+=borderEdges(p)}
- // The transport network deliberately connects cities, providing quick visual orientation.
- const roadCities=cities.filter(c=>c.type==='Capital'||c.id==='velin'||c.id==='ostburg'||c.id==='merena');
- for(let i=0;i<roadCities.length;i++)for(let j=i+1;j<roadCities.length;j++){
-  const a=roadCities[i],b=roadCities[j],dist=Math.hypot(a.x-b.x,a.y-b.y);
-  if(dist<145&&(a.country===b.country||hash(i,j,30)>.42))content+=`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#dccaa0" stroke-width="1.4" stroke-dasharray="5 5" fill="none" opacity=".47"/>`}
  content+='</g>';
  for(let i=0;i<defs.length;i++)content+=centerLabel(i);
  // City interaction remains on top of the provinces, so capitals are always discoverable.
