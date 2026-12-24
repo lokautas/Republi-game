@@ -247,20 +247,6 @@ function atlas070(ps,cs,v,mode){
  const by=new Map(ps.map(p=>[p.id,p]));
  const path=(d,stroke,width,extra='')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" '+extra+'/>';
  let out='<g pointer-events="none">';
- for(let i=0;i<ps.length;i++){
- const p=ps[i],x=p.x,y=p.y;
- out+='<clipPath id="atlasclip'+i+'"><path d="'+p.path+'"/></clipPath><g clip-path="url(#atlasclip'+i+')">';
- if(p.terrain==='mountain'||p.terrain==='hills'){
- let count=p.terrain==='mountain'?(band?12:8):5;
- for(let j=0;j<count;j++){let xx=x+(rnd(i,j+1)-.5)*43,yy=y+(rnd(i,j+19)-.5)*34,h=7+rnd(i,j+32)*(p.terrain==='mountain'?19:7),w=h*.8;
- out+='<path d="M'+(xx-w)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'Z" fill="#253b35" opacity=".65"/><path d="M'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'L'+(xx+2)+' '+(yy-3)+'Z" fill="#c1c2a3" opacity=".55"/>';
- out+=path('M'+(xx-w*.8)+' '+(yy-1)+'L'+(xx-h*.15)+' '+(yy-h*.55)+'L'+xx+' '+(yy-h),'#d0cbb2',.55,'opacity=".45"');if(h>17)out+='<path d="M'+(xx-h*.25)+' '+(yy-h*.7)+'L'+xx+' '+(yy-h)+'L'+(xx+h*.3)+' '+(yy-h*.65)+'L'+xx+' '+(yy-h*.76)+'Z" fill="#e1e2d4" opacity=".8"/>';
- }
- }else if(p.terrain==='forest'){
- for(let j=0;j<20;j++){let xx=x+(rnd(i,j+2)-.5)*55,yy=y+(rnd(i,j+31)-.5)*43,h=3+rnd(i,j+60)*5;out+='<path d="M'+(xx-h*.65)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+h*.65)+' '+yy+'Z" fill="#183c2b" opacity=".62"/>'}
- }else{for(let j=0;j<5;j++){let xx=x+(rnd(i,j+2)-.5)*40,yy=y+(rnd(i,j+19)-.5)*30;out+='<rect x="'+xx+'" y="'+yy+'" width="10" height="5" transform="rotate(-18 '+xx+' '+yy+')" fill="'+(j%2?'#b8b27b':'#354c32')+'" opacity=".22"/>'}}
- out+='</g>';
- }
  // Route between cities using connected land provinces, avoiding mountain passes when possible.
  function route(a,b){let start=by.get(a.province),goal=by.get(b.province);if(!start||!goal)return [];let open=[start.id],dist=new Map([[start.id,0]]),prev=new Map();while(open.length){open.sort((u,v)=>dist.get(u)-dist.get(v));let id=open.shift();if(id===goal.id){let arr=[goal];while(prev.has(id)){id=prev.get(id);arr.unshift(by.get(id))}return arr}let p=by.get(id);for(let n of p.neighbors){let q=by.get(n);if(!q)continue;let d=dist.get(id)+Math.hypot(p.x-q.x,p.y-q.y)*(q.terrain==='mountain'?2.8:q.terrain==='forest'?1.25:1);if(d<(dist.get(n)??Infinity)){dist.set(n,d);prev.set(n,id);if(!open.includes(n))open.push(n)}}}return []}
  // Rivers follow connected land cells from high ground toward the coast.
@@ -283,6 +269,45 @@ function atlas070(ps,cs,v,mode){
  out+='</g>';atlasCache070.set(key,out);return out;
 }
 
+
+let terrainRaster080=null;
+function terrain080(ps){
+ if(terrainRaster080)return terrainRaster080;
+ const W=1200,H=720,S=2,canvas=document.createElement('canvas');
+ canvas.width=W*S;canvas.height=H*S;
+ const ctx=canvas.getContext('2d');if(!ctx)return '';
+ const mask=document.createElement('canvas');mask.width=W;mask.height=H;
+ const mc=mask.getContext('2d');mc.fillStyle='#fff';
+ for(const p of ps)mc.fill(new Path2D(p.path));
+ const land=mc.getImageData(0,0,W,H).data;
+ const grid=4,gw=W/grid+1,gh=H/grid+1;
+ const elev=new Float32Array(gw*gh),wood=new Float32Array(gw*gh);
+ const hash=(x,y)=>{let n=Math.sin(x*127.1+y*311.7+31.7)*43758.5453;return n-Math.floor(n)};
+ const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
+ function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)}
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){
+ let x=i*grid,y=j*grid,weight=0,h=0,f=0;
+ for(const p of ps){let d=(p.x-x)**2+(p.y-y)**2;if(d>12000)continue;let w=Math.exp(-d/2100);weight+=w;h+=w*(p.terrain==='mountain'?1:p.terrain==='hills'?.48:.08);f+=w*(p.terrain==='forest'?1:.12)}
+ let n=noise(x/54,y/54),ridge=1-Math.abs(2*noise(x/17+n*2,y/24)-1);
+ elev[j*gw+i]=(h/(weight||1))*(.48+.38*ridge+.25*n)+.12*noise(x/85,y/85);
+ wood[j*gw+i]=f/(weight||1);
+ }
+ function sample(arr,x,y){x=Math.max(0,Math.min(gw-1.001,x/grid));y=Math.max(0,Math.min(gh-1.001,y/grid));let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;return mix(mix(arr[j*gw+i],arr[j*gw+i+1],u),mix(arr[(j+1)*gw+i],arr[(j+1)*gw+i+1],u),v)}
+ function height(x,y){let h=sample(elev,x,y);return h+(noise(x/7,y/7)-.5)*(.035+h*.12)+(noise(x/2.5,y/2.5)-.5)*h*.035}
+ const im=ctx.createImageData(W*S,H*S),d=im.data;
+ for(let j=0;j<H*S;j++)for(let i=0;i<W*S;i++){
+ let x=i/S,y=j/S,k=(j*W*S+i)*4,alpha=land[(Math.floor(y)*W+Math.floor(x))*4+3];if(!alpha)continue;
+ let h=height(x,y),f=sample(wood,x,y),n=noise(x/12,y/12),grain=hash(i,j)-.5;
+ let forest=Math.max(0,Math.min(1,(f+n*.55-.42)*2.5))*(1-Math.min(1,h));
+ let rock=Math.max(0,Math.min(1,(h-.32)*2.2)),snow=Math.max(0,Math.min(1,(h-.79)*7));
+ let shade=Math.max(.56,Math.min(1.38,1+(height(x+1.5,y+1.5)-height(x-1.5,y-1.5))*5));
+ let colors=[mix(133,48,forest),mix(143,80,forest),mix(94,57,forest)];
+ for(let c=0;c<3;c++){let base=mix(colors[c],[143,137,119][c],rock);base=mix(base,[222,226,218][c],snow);d[k+c]=Math.max(0,Math.min(255,base*shade+grain*12+(n-.5)*12))}
+ d[k+3]=alpha;
+ }
+ ctx.putImageData(im,0,0);terrainRaster080=canvas.toDataURL('image/png');return terrainRaster080;
+}
+
 function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  let content=`<defs>
  <linearGradient id="sea050" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#27465a"/><stop offset=".52" stop-color="#203c47"/><stop offset="1" stop-color="#31464c"/></linearGradient>
@@ -292,13 +317,13 @@ function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  <filter id="relief050"><feTurbulence type="fractalNoise" baseFrequency="0.038" numOctaves="3" seed="5"/></filter>
  <filter id="shadow050"><feGaussianBlur stdDeviation="3"/></filter>
  </defs>
- <rect width="1200" height="720" fill="url(#sea050)"/><rect width="1200" height="720" fill="url(#seawaves050)"/>
+ <rect width="1200" height="720" fill="url(#sea050)"/>
  <g pointer-events="none" opacity=".2">${Array.from({length:14},(_,j)=>{let y=27+j*57;return `<path d="M0 ${y}Q300 ${y+21} 600 ${y}T1200 ${y}" fill="none" stroke="#8aadae" stroke-width=".7"/>`}).join('')}</g>
  <text x="38" y="300" transform="rotate(-90 38 300)" fill="#a1b4b1" font="italic 21px Georgia" letter-spacing="8" opacity=".44" pointer-events="none">WESTERN SEA</text>
  <text x="1174" y="320" transform="rotate(90 1174 320)" fill="#a1b4b1" font="italic 19px Georgia" letter-spacing="8" opacity=".44" pointer-events="none">EASTERN SEA</text>
- <g id="provinces050">`;
- for(const p of provinces){const isFocus=w.focus===p.id;const owned=controlled(p);content+=`<path class="province" data-province="${p.id}" tabindex="0" role="button" aria-label="${ESC(defs[p.country].name)} ${ESC(p.terrain)} province" d="${p.path}" fill="${provinceColor(p)}" stroke="${isFocus?'#f7d8a2':'#243330'}" stroke-width="${isFocus?2.8:.32}" ${isFocus?'filter="url(#shadow050)"':''}/>`;if(owned!==p.country)content+=`<path d="${p.path}" fill="url(#occupied050)" pointer-events="none"/>`;if(g.war?.rebelCities?.some(id=>cities.some(c=>c.id===id&&c.province===p.id)))content+=`<path d="${p.path}" fill="#be5d55" fill-opacity=".65" stroke="#f0aa89" stroke-width="3" pointer-events="none"/>`;}
- content+=`</g><g pointer-events="none"><rect width="1200" height="720" filter="url(#relief050)" opacity=".09" style="mix-blend-mode:overlay"/>`;
+ <image href="${terrain080(provinces)}" width="1200" height="720" pointer-events="none"/><g id="provinces050">`;
+ for(const p of provinces){const isFocus=w.focus===p.id;const owned=controlled(p);content+=`<path class="province" data-province="${p.id}" tabindex="0" role="button" aria-label="${ESC(defs[p.country].name)} ${ESC(p.terrain)} province" d="${p.path}" fill="${provinceColor(p)}" fill-opacity="${w.mode==='Terrain'?0:w.mode==='Political'?.28:.65}" stroke="${isFocus?'#f7d8a2':'#243330'}" stroke-width="${isFocus?2.8:view.w<550?.45:0}" ${isFocus?'filter="url(#shadow050)"':''}/>`;if(owned!==p.country)content+=`<path d="${p.path}" fill="url(#occupied050)" pointer-events="none"/>`;if(g.war?.rebelCities?.some(id=>cities.some(c=>c.id===id&&c.province===p.id)))content+=`<path d="${p.path}" fill="#be5d55" fill-opacity=".65" stroke="#f0aa89" stroke-width="3" pointer-events="none"/>`;}
+ content+=`</g><g pointer-events="none">`;
  content+=atlas070(provinces,cities,view,w.mode);
  for(const p of provinces){content+=borderEdges(p)}
  content+='</g>';
