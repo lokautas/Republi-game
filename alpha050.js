@@ -103,7 +103,7 @@ function init050(){
  if(!Array.isArray(w.sanctions))w.sanctions=[];
  if(!Array.isArray(w.wars))w.wars=[];
  if(!w.occupation)w.occupation={};
- g.version=50;
+ g.version=window.REPUBLIC070?70:50;
 }
 const world=()=>g.world050;
 const controlled=p=>world().occupation[p.id]===undefined?p.country:world().occupation[p.id];
@@ -141,10 +141,10 @@ function combatWeek(w){const ws=world();w.attacks++;let a=w.a,b=w.b;
  const attack=(att,def)=>{
   const fronts=provinces.filter(p=>controlled(p)===def&&p.neighbors.some(id=>controlled(provinceById.get(id))===att));
   if(!fronts.length)return false;
-  const p=fronts[Math.floor(R()*fronts.length)];const terrainMod=p.terrain==='mountain'?.65:p.terrain==='hills'?.81:1;
-  let strength=power(att)*terrainMod/(power(def)+power(att)*terrainMod),chance=N(strength*.9+.03,.07,.87);
+  if(window.REPUBLIC070?.blockAttack(att,def))return false;const p=window.REPUBLIC070?.chooseTarget(att,def,fronts)||fronts[Math.floor(R()*fronts.length)];const terrainMod=p.terrain==='mountain'?.65:p.terrain==='hills'?.81:1;
+  let strength=power(att)*terrainMod/(power(def)+power(att)*terrainMod),chance=N(strength*.9+.03,.07,.87);if(window.REPUBLIC070)chance=N(window.REPUBLIC070.battleChance(att,def,p,chance),.025,.95);
   if(att===2){chance*=g.resources.equipment>8?1:.6;chance*=ws.techKnown.includes('logistics1')?1.12:1}
-  if(R()<chance){ws.occupation[p.id]=att;const city=cities.find(c=>c.province===p.id);log(defs[att].name+' captures '+(city?city.name:'the '+p.terrain+' province near '+defs[def].name)+'.','military');ws.worldTension=N(ws.worldTension+.5);return true}
+  if(R()<chance){ws.occupation[p.id]=att;window.REPUBLIC070?.capture(att,def,p);const city=cities.find(c=>c.province===p.id);log(defs[att].name+' captures '+(city?city.name:'the '+p.terrain+' province near '+defs[def].name)+'.','military');ws.worldTension=N(ws.worldTension+.5);return true}
   if(R()<.17)log(defs[att].name+' attacks '+defs[def].name+' positions but meets heavy resistance.','military');return false
  };
  let initiative=power(a)/(power(a)+power(b));if(R()<initiative)attack(a,b);else attack(b,a);
@@ -207,7 +207,7 @@ function progressResearch(){const w=world();if(!w.research)return;w.research.lef
 }
 function updateMarket(){let w=world();for(let key of Object.keys(w.market)){let delta=(R()-.5)*.24;if(w.wars.length&&key==='fuel')delta+=.06;if(w.wars.length&&key==='equipment')delta+=.05;let before=w.market[key];w.market[key]=N(before*(1+delta),.6,13);w.marketTrend[key]=((w.market[key]/before)-1)*100}if(R()<.16)log('INTERNATIONAL MARKET: Commodity prices fluctuate as trade and production shift.','economy')}
 function worldWeek(){if(!world())return;const w=world();for(let i=0;i<defs.length;i++){if(i===2)continue;foreignEconomy(i);foreignPolitics(i);aiDiplomacy(i)}for(const war of [...w.wars])combatWeek(war);playerProduction();progressResearch();if(g.hours%(24*28)===0)updateMarket();w.worldTension=N(w.worldTension-.05);
- w.aiEvents++;if(w.aiEvents%4===0)log('CONTINENTAL BRIEFING: '+w.wars.length+' interstate wars active · world tension '+Math.round(w.worldTension)+'%.','world');}
+ window.REPUBLIC070?.week();w.aiEvents++;if(w.aiEvents%4===0)log('CONTINENTAL BRIEFING: '+w.wars.length+' interstate wars active · world tension '+Math.round(w.worldTension)+'%.','world');}
 function hexMix(hex,bias){let h=hex.replace('#','');if(h.length!==6)return hex;let rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return '#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v+bias))).toString(16).padStart(2,'0')).join('')}
 const modeColors={
  plains:'#75816d',mountain:'#77746b',forest:'#4c6b5b',hills:'#77766a',
@@ -273,7 +273,7 @@ function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  if(w.mode==='Military'||w.wars.length){for(const d of w.divisions){const p=provinceById.get(d.province);if(!p)continue;content+=`<g pointer-events="none" transform="translate(${p.x-21} ${p.y-36})"><rect width="43" height="22" rx="2" fill="#35564a" stroke="#e9d8b7" stroke-width="1.2"/><path d="M4 4l9 13M13 4L4 17" stroke="#e8dcc5" stroke-width="1.3"/><text x="31" y="15" text-anchor="middle" font-size="12" font-weight="700" fill="#fff2cd">${Math.round(d.strength)}</text></g>`}}
  if(w.wars.length){for(const war of w.wars){const fronts=provinces.filter(p=>[war.a,war.b].includes(controlled(p))&&p.neighbors.some(id=>{let q=provinceById.get(id);return q&&[war.a,war.b].includes(controlled(q))&&controlled(q)!==controlled(p)}));for(const p of fronts.slice(0,70)){content+=`<circle cx="${p.x}" cy="${p.y}" r="12" fill="#ce7764" fill-opacity=".19" stroke="#fa9e85" stroke-width="1" stroke-dasharray="4 3" pointer-events="none"/>`}}}
  content+=`<g pointer-events="none"><path d="M35 678l0-41m-6 7 6-14 6 14" stroke="#e2d4b8" stroke-width="2" fill="none"/><text x="35" y="627" text-anchor="middle" fill="#eddec4" font="14px Georgia">N</text><text x="53" y="701" fill="#aabeb8" font="10px Georgia" letter-spacing="3">CONTINENTAL THEATER</text></g>`;
- svg.innerHTML=content;svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
+ content+=window.REPUBLIC070?.mapOverlay()||'';svg.innerHTML=content;svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
  $('maplabel').textContent=w.mode.toUpperCase()+' MAP';$('mapdetail').textContent=`${defs[selected].name} · ${provinces.length} provinces · ${defs.length} sovereign states`;
  $('maptoolbar').innerHTML=['Political','Terrain','Resources','Industry','Diplomacy','Military','Stability','Intelligence','Supply'].map(m=>`<button data-act="map:${m}" class="${w.mode===m?'active':''}" title="${m} overlay">${m}</button>`).join('')+`<button data-act="zoom:in" title="Zoom map in">＋</button><button data-act="zoom:out" title="Zoom map out">−</button><button data-act="zoom:reset">⟳</button>`;
  drawMiniMap();drawMapHUD();
@@ -285,7 +285,7 @@ function drawMapHUD(){const w=world();let atWar=activeWars(2),choice=defs[select
  $('statebrief').innerHTML=`<div class="eyebrow">${selected===2?'YOUR COUNTRY':'SELECTED NATION'}</div><div class="brief-title">${ESC(choice.name)}${selected===2?' ★':''}</div><div class="brief-value">${selected===2?'Stability <span>'+Math.round(g.stability)+'%</span> · Approval <span>'+Math.round(g.approval)+'%</span>':'Relations <span>'+Math.round(relation(2,selected))+'</span> · '+ESC(g.countries[selected].system)}</div><div class="brief-value">${selected===2?('Treasury <span>'+money(g.treasury)+'</span> · Divisions <span>'+w.divisions.length+'</span>'):'Capital <span>'+ESC(choice.capital)+'</span>'}</div>`;
  let focus=provinceById.get(w.focus);const fe=$('province-focus');if(focus){const owner=controlled(focus),capital=cities.find(c=>c.province===focus.id);fe.classList.add('visible');fe.innerHTML=`<div class="eyebrow">${ESC(defs[focus.country].name)} · PROVINCE #${focus.id.slice(1)}</div><div class="brief-title">${ESC(capital?.name||focus.terrain.toUpperCase()+' DISTRICT')}</div><div class="brief-value">Terrain: <b>${ESC(focus.terrain)}</b> · ${ESC(focus.resource)}</div><div class="brief-value">Development ${focus.development} · Controller: ${ESC(defs[owner].name)}</div>`}else{fe.classList.remove('visible');fe.innerHTML=''}
  let chips=[];if(atWar.length)chips.push(`<div class="alert-chip danger">⚔ ${atWar.length} ACTIVE WAR${atWar.length>1?'S':''}</div>`);if(g.war)chips.push('<div class="alert-chip danger">⚠ DOMESTIC CIVIL WAR</div>');if(w.wars.length)chips.push(`<div class="alert-chip danger">⚑ ${w.wars.length} CONTINENTAL CONFLICT${w.wars.length>1?'S':''}</div>`);if(g.unrest>45)chips.push(`<div class="alert-chip">⚖ NATIONAL UNREST ${Math.round(g.unrest)}%</div>`);chips.push(`<div class="alert-chip">🌐 WORLD TENSION ${Math.round(w.worldTension)}%</div>`);$('world-alerts').innerHTML=chips.slice(0,4).join('');
- $('drawer-toggle').textContent=w.drawer?'✕':'☰';$('drawer-toggle').setAttribute('aria-label',w.drawer?'Hide detail panel':'Show detail panel');$('workspace').classList.toggle('drawer-closed',!w.drawer)
+ $('drawer-toggle').textContent=w.drawer?'✕':'☰';$('drawer-toggle').setAttribute('aria-label',w.drawer?'Hide detail panel':'Show detail panel');$('workspace').classList.toggle('drawer-closed',!w.drawer);window.REPUBLIC070?.hud()
 }
 function overview050(){const w=world(),d=defs[selected],c=g.countries[selected],home=selected===2,wartime=activeWars(selected);
  let s=`<div class="eyebrow">${home?'NATIONAL COMMAND · PLAYER':'FOREIGN AFFAIRS · COUNTRY DOSSIER'}</div><h2>${flag(selected)} ${ESC(d.name)}</h2>`;
@@ -341,7 +341,7 @@ function buyFromMarket(command,res){const w=world(),units=res==='equipment'?8:12
  if(command==='buy'){if(g.treasury<cost){notify('Treasury cannot finance this purchase');return}g.treasury-=cost;g.resources[res]=N(g.resources[res]+units,0,500);log('Commodity exchange purchases '+units+' '+res+' for '+money(cost)+'.','economy')}
  else{if(g.resources[res]<units){notify('National stockpile is insufficient');return}g.resources[res]-=units;g.treasury+=cost*.84;log('Commodity exchange exports '+units+' '+res+'.','economy')}
 }
-function act050(a){const w=world();if(!isInPower()&&/^(market:|contract:|production:|war050:)/.test(a)){notify('Executive orders require control of the government');return}
+function act050(a){if(window.REPUBLIC070?.handleAction(a))return;const w=world();if(!isInPower()&&/^(market:|contract:|production:|war050:)/.test(a)){notify('Executive orders require control of the government');return}
  if(a==='drawer'){w.drawer=!w.drawer;drawMapHUD();return}
  if(a.startsWith('map:')){let m=a.split(':')[1];if(['Political','Terrain','Resources','Industry','Diplomacy','Military','Stability','Intelligence','Supply'].includes(m)){w.mode=m;renderMap050()}return}
  if(a.startsWith('zoom:')){let command=a.split(':')[1],mult=command==='in'?.72:command==='out'?1.39:0;if(mult)changeZoom(mult);else{view={x:0,y:0,w:1200,h:720};renderMap050()}return}
@@ -370,16 +370,16 @@ function act050(a){const w=world();if(!isInPower()&&/^(market:|contract:|product
  core.action(a)
 }
 // All previous political, intelligence and crisis actions remain available through the Alpha 0.30 core.
-ensure030=function(){core.ensure030();init050();};
+ensure030=function(){core.ensure030();init050();window.REPUBLIC070?.ensure()};
 hourly=function(){let before=g.hours;core.hourly();if(g.hours!==before&&g.hours%168===0)worldWeek()};
-setTab=function(t){tab=t;modal=null;const mapFor={Overview:'Political',Government:'Stability',Politics:'Stability',Economy:'Industry',Trade:'Resources',Technology:'Industry',Military:'Military',Diplomacy:'Diplomacy',Intelligence:'Intelligence',World:'Political',Events:'Political'};if(mapFor[t])world().mode=mapFor[t];render()};
+setTab=function(t){tab=t;modal=null;const mapFor={Overview:'Political',Government:'Stability',Politics:'Stability',Economy:'Industry',Trade:'Resources',Technology:'Industry',Society:'Stability',Military:'Military',Diplomacy:'Diplomacy',Intelligence:'Intelligence',World:'Political',Events:'Political'};if(mapFor[t])world().mode=mapFor[t];render()};
 action=act050;
 choose=function(i){if(i<0||i>=defs.length)return;selected=i;world().focus=defs[i].capitalProvince;tab='Overview';render()};
 renderMap=renderMap050;
-panel=function(){if(tab==='Overview')return overview050();if(tab==='Trade')return tradePanel();if(tab==='Technology')return technologyPanel();if(tab==='World')return worldPanel();if(tab==='Military')return military050();if(tab==='Diplomacy')return diplomacy050();return core.panel()};
+panel=function(){const extended=window.REPUBLIC070?.panelFor(tab);if(extended!==undefined&&extended!==null)return extended;if(tab==='Overview')return overview050();if(tab==='Trade')return tradePanel();if(tab==='Technology')return technologyPanel();if(tab==='World')return worldPanel();if(tab==='Military')return military050();if(tab==='Diplomacy')return diplomacy050();return core.panel()};
 newsHtml=compactFeed;
-topStats=function(){const w=world();return `<div class="stat"><small>TREASURY</small><b>${money(g.treasury)}</b></div><div class="stat"><small>POPULATION</small><b>${defs[2].population.toFixed(1)}M</b></div><div class="stat"><small>GDP</small><b>${money(g.gdp)}</b></div><div class="stat"><small>STABILITY</small><b>${Math.round(g.stability)}%</b></div><div class="stat"><small>FUEL</small><b>${Math.round(g.resources.fuel)}</b></div><div class="stat"><small>WORLD TENSION</small><b>${Math.round(w.worldTension)}%</b></div>`};
-render=function(){const navs=[['Overview','⌂  COUNTRY'],['Politics','⚖  POLITICS'],['Government','♛  GOVERNMENT'],['Economy','▥  ECONOMY'],['Trade','⇌  TRADE'],['Military','⚑  MILITARY'],['Technology','⚙  RESEARCH'],['Diplomacy','◎  DIPLOMACY'],['Intelligence','◉  INTELLIGENCE'],['World','◈  WORLD'],['Events','▤  NEWS / SAVE']];$('topstats').innerHTML=topStats();$('datetime').textContent=date();$('speed').innerHTML=speedBtns();$('nav').innerHTML=navs.map(([t,l])=>bt(l,'tab:'+t,false,`class="${tab===t?'active':''}"`)).join('');renderMap050();$('panel').innerHTML=panel();$('feed').innerHTML=newsHtml();showModal()};
+topStats=function(){if(window.REPUBLIC070)return window.REPUBLIC070.topStats();const w=world();return `<div class="stat"><small>TREASURY</small><b>${money(g.treasury)}</b></div><div class="stat"><small>POPULATION</small><b>${defs[2].population.toFixed(1)}M</b></div><div class="stat"><small>GDP</small><b>${money(g.gdp)}</b></div><div class="stat"><small>STABILITY</small><b>${Math.round(g.stability)}%</b></div><div class="stat"><small>FUEL</small><b>${Math.round(g.resources.fuel)}</b></div><div class="stat"><small>WORLD TENSION</small><b>${Math.round(w.worldTension)}%</b></div>`};
+render=function(){const navs=[['Overview','⌂  COUNTRY'],['Politics','⚖  POLITICS'],['Government','♛  GOVERNMENT'],['Economy','▥  ECONOMY'],['Trade','⇌  TRADE'],['Military','⚑  MILITARY'],['Society','♧  SOCIETY'],['Technology','⚙  RESEARCH'],['Diplomacy','◎  DIPLOMACY'],['Intelligence','◉  INTELLIGENCE'],['World','◈  WORLD'],['Events','▤  NEWS / SAVE']];$('topstats').innerHTML=topStats();$('datetime').textContent=date();$('speed').innerHTML=speedBtns();$('nav').innerHTML=navs.map(([t,l])=>bt(l,'tab:'+t,false,`class="${tab===t?'active':''}"`)).join('');renderMap050();$('panel').innerHTML=panel();$('feed').innerHTML=newsHtml();showModal();window.REPUBLIC070?.afterRender()};
 renderLight=function(){$('datetime').textContent=date();$('topstats').innerHTML=topStats();$('speed').innerHTML=speedBtns();$('feed').innerHTML=newsHtml();if(g.crisis){showModal();render()}else{if(g.hours%24===0)render();else drawMapHUD()}};
 changeZoom=function(scale){let nw=N(view.w*scale,320,1200),nh=nw*.6,cx=view.x+view.w/2,cy=view.y+view.h/2;view={x:N(cx-nw/2,0,1200-nw),y:N(cy-nh/2,0,720-nh),w:nw,h:nh};$('world').setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);drawMiniMap()};
 const basePortrait=core.portrait;portrait=function(i){if(i<5)return basePortrait(i);return `<div class="leader-initials" aria-label="Leader symbol for ${ESC(defs[i].name)}">${ESC((g.countries[i]?.leader||'NN').split(' ').slice(0,2).map(s=>s[0]).join(''))}</div>`};
@@ -400,5 +400,15 @@ $('zoomin').onclick=()=>changeZoom(.77);$('zoomout').onclick=()=>changeZoom(1.3)
 view={x:0,y:0,w:1200,h:720};ensure030();world().design=world().design||{infantry:6,armor:0,artillery:1,motorized:1};
 if(window.innerWidth<740)world().drawer=false;
 render();
+window.REPUBLIC050_SDK={
+ getGame:()=>g,getWorld:()=>world(),getDefs:()=>defs,getProvinces:()=>provinces,getCities:()=>cities,getCabinet:()=>cabinetCandidates,
+ getSelected:()=>selected,getTab:()=>tab,getSpeed:()=>speed,legacyMilitaryPanel:()=>military050(),
+ controlled,province:id=>provinceById.get(id),activeWars,relation,power,
+ ESC,N,R,log,notify,row,meter,bt,flag,money,render:()=>render(),setTab:t=>setTab(t),
+ canGovern:()=>isInPower(),setSpeed:v=>{speed=v},
+ replaceGame:newGame=>{g=newGame;speed=0;selected=2;modal=null;view={x:0,y:0,w:1200,h:720};ensure030();render()},
+ newGame:()=>{g=defaults();speed=0;selected=2;modal=null;view={x:0,y:0,w:1200,h:720};ensure030();render()},
+ registerCrisis:(key,entry)=>{crisisData[key]=entry}
+};
 window.REPUBLIC050={getGame:()=>g,getProvinces:()=>provinces,getCountries:()=>defs,step:hours=>{for(let i=0;i<Math.max(0,Math.min(24*365,hours));i++)hourly();render();},changeTab:t=>setTab(t),doAction:a=>action(a),selectProvince:id=>{const p=provinceById.get(id);if(p){world().focus=id;selected=p.country;render()}},getWorld:()=>world()};
 })();
