@@ -3,7 +3,7 @@
    Terrain and transport networks are deterministic and cached between turns. */
 (function(){
  'use strict';
- const W=1200,H=720,GRID=3,GW=Math.ceil(W/GRID)+1,GH=Math.ceil(H/GRID)+1;
+ const W=1200,H=720,GRID=1,GW=Math.ceil(W/GRID)+1,GH=Math.ceil(H/GRID)+1;
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const blend=(a,b,t)=>a+(b-a)*t;
  const hash=(x,y,k=0)=>{let z=Math.sin(x*127.1+y*311.7+k*113.17)*43758.5453;return z-Math.floor(z)};
@@ -33,7 +33,9 @@
     const x=i*GRID,y=j*GRID,m=mountainInfluence(x,y);
     const mainRidge=Math.pow(1-Math.abs(2*noise(x/24,y/18,4)-1),2.2);
     const smallRidge=Math.pow(1-Math.abs(2*noise(x/10,y/11,5)-1),2);
-    const relief=.065+.16*noise(x/115,y/106,1)+m*(.31+.46*mainRidge+.19*smallRidge);
+    const warpX=x+22*(noise(x/45,y/45,31)-.5),warpY=y+22*(noise(x/48,y/48,32)-.5);
+    const ridge=(a,b,k)=>Math.pow(1-Math.abs(2*noise(warpX/a,warpY/b,k)-1),2.8);
+    const relief=.045+.13*noise(x/115,y/106,1)+m*(.20+.40*ridge(35,24,4)+.23*ridge(15,11,5)+.12*ridge(6,5,33));
     const forestBase=noise(x/58,y/50,8)*.7+noise(x/24,y/29,2)*.3;
     const forest=clamp((forestBase-.48)*5)*(1-clamp((relief-.48)*2));
     const dry=noise(x/136,y/108,17)*.64+noise(x/44,y/46,12)*.36;
@@ -45,11 +47,11 @@
     let k=(y*W+x)*4;if(land[k+3]===0)continue;
     let h=sample(hmap,x,y),f=sample(fmap,x,y),dry=sample(drymap,x,y);
     let slope=sample(hmap,x-4,y-4)-sample(hmap,x+4,y+4);
-    let light=clamp(1.02+slope*5.5,.57,1.42),rock=clamp((h-.38)*2.1),snow=clamp((h-.78)*5.5);
+    let fine=sample(hmap,x-1,y-1)-sample(hmap,x+1,y+1);let light=clamp(.96+slope*7+fine*5,.38,1.65),rock=clamp((h-.38)*2.1),snow=clamp((h-.78)*5.5);
     let field=[blend(103,147,dry),blend(127,141,dry),blend(86,91,dry)];
     let vegetation=[blend(field[0],43,f),blend(field[1],77,f),blend(field[2],57,f)];
-    let grain=((Math.imul(x+31,374761393)^Math.imul(y+71,668265263))>>>12)%33-16;
-    let contour=h>.23&&Math.abs((h*18)%1-.5)>.476?-10:0;
+    let grain=((Math.imul(x+31,374761393)^Math.imul(y+71,668265263))>>>12)%33-16; grain+=f*18*(noise(x/2,y/2,43)-.5);
+    let contour=0;
     for(let n=0;n<3;n++){
      let c=blend(vegetation[n],[137,137,123][n],rock);
      c=blend(c,[223,222,210][n],snow);
