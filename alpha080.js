@@ -117,6 +117,7 @@
    let q=p.neighbors.map(id=>by.get(id)).find(n=>n&&n.id>p.id&&n.country===p.country&&n.development>50);
    if(q){let d=curve([p,q]);out+='<path d="'+d+'" stroke="#b6ab8a" fill="none" stroke-width=".65" opacity=".58"/>'}
   }}
+  if(band){for(const c of cs){const size=c.name===defs[c.country]?.capital?34:20;out+='<image href="assets/atlas081/urban-district.svg" x="'+(c.x-size/2)+'" y="'+(c.y-size/2)+'" width="'+size+'" height="'+size+'" opacity=".92"/>';}}
   out+='</g>';vectorCache.set(band,out);return out;
  }
  window.REPUBLIC_ATLAS080={texture,details,terrainAt};
