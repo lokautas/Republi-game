@@ -274,7 +274,7 @@ function registerEvent(id){const s=state(),g=game();let title='',body='',opts=[]
  }else if(id==='protest'){title='Mass demonstrations';body='Opposition groups demand policy change and an early vote. Security officials warn against escalation.';
   opts=[['Open public negotiations','$5B, reduces unrest and restores parliamentary legitimacy.',()=>{g.treasury=Math.max(0,g.treasury-5);g.unrest=N(g.unrest-12);s.oppositionPressure=N(s.oppositionPressure-15);g.legitimacy=N(g.legitimacy+5)}],['Announce a reform package','Public support improves, but spending requirements rise.',()=>{s.fiscal.budget.welfare=N(s.fiscal.budget.welfare+3,4,34);g.approval=N(g.approval+5);s.oppositionPressure=N(s.oppositionPressure-10)}],['Deploy security units','Demonstrations subside but civil liberties and legitimacy suffer.',()=>{g.unrest=N(g.unrest-8);g.security=N(g.security+5);g.legitimacy=N(g.legitimacy-10);s.oppositionPressure=N(s.oppositionPressure+8)}]];
  }else return;
- sdk.registerCrisis('state070',{title,body,choices:opts});
+ sdk.registerCrisis('state070',{title,body,choices:opts.map(([label,description,fn])=>[label,description,()=>{fn();state().pendingEvent=null;state().incidentsResolved++}])});
 }
 function triggerEvent(id,description){const s=state(),g=game();if(g.crisis||s.pendingEvent)return false;registerEvent(id);s.pendingEvent=id;g.crisis='state070';sdk.setSpeed(0);log('URGENT CABINET SESSION: '+description,'critical');return true}
 function confirmEventChoice(){state().pendingEvent=null;state().incidentsResolved++}
@@ -413,7 +413,7 @@ function commandAction(kind,cmd,a,b){const s=state(),g=game(),w=world();if(!gov(
  if(kind==='budget'){const delta=Number(a);if(!Object.hasOwn(defaultBudget,cmd)||![-2,2].includes(delta))return;s.fiscal.budget[cmd]=N(s.fiscal.budget[cmd]+delta,4,34);announce('Public spending priority revised: '+budgetNames[cmd]+' to '+s.fiscal.budget[cmd]+'%.','economy');return}
  if(kind==='rate'){const delta=Number(a);let caps={corporateTax:[5,45],vat:[0,30],bankRate:[.5,20]};if(!Object.hasOwn(caps,cmd)||!Number.isFinite(delta)||Math.abs(delta)>2)return;s.fiscal[cmd]=Math.round(N(s.fiscal[cmd]+delta,...caps[cmd])*10)/10;announce('Fiscal directive: '+cmd+' adjusted to '+rate(s.fiscal[cmd])+'.','economy');return}
  if(kind==='law'){const law=laws[cmd],index=Number(a);if(!law||!Number.isInteger(index)||!law.options[index]||law.options[index]===s.legislation[cmd])return;
-  let majority=(g.coalition||[]).reduce((sum,i)=>sum+(g.parties[i]?.seats||0),0),pressure=s.oppositionPressure,yes=Math.round(N(majority+((g.approval-50)*.33)-(pressure-25)*.21+(R()-.5)*20,20,190));let passed=yes>100;
+  if(s.legislation.lastVote&&g.hours-s.legislation.lastVote.at<24*28)return notify('Parliament cannot vote on a new bill until the next legislative session.');if(g.treasury<4)return notify('The parliamentary bill requires $4B in legislative preparation.');g.treasury-=4;let majority=(g.coalition||[]).reduce((sum,i)=>sum+(g.parties[i]?.seats||0),0),pressure=s.oppositionPressure,yes=Math.round(N(majority+((g.approval-50)*.33)-(pressure-25)*.21+(R()-.5)*20,20,190));let passed=yes>100;
   s.legislation.lastVote={bill:law.label+': '+law.options[index],yes,passed,at:g.hours};s.legislation.history.unshift(s.legislation.lastVote);s.legislation.history=s.legislation.history.slice(0,20);
   if(passed){s.legislation[cmd]=law.options[index];g.legitimacy=N(g.legitimacy+2);g.stability=N(g.stability+1);if(cmd==='constitution'){g.regime=law.options[index];g.countries[2].system=g.regime;g.stability=N(g.stability-2)}if(cmd==='press')g.legitimacy=N(g.legitimacy+(index===0?4:-3));if(cmd==='welfare')g.approval=N(g.approval+(index>0?2:0));}
   else{g.legitimacy=N(g.legitimacy-1.5);s.oppositionPressure=N(s.oppositionPressure+2)}
@@ -431,13 +431,8 @@ function handleAction(a){if(a==='save'){try{const g=game();g.version=70;localSto
  if(a.startsWith('state:')){const [,kind,cmd,parm,extra]=a.split(':');commandAction(kind,cmd,parm,extra);return true}
  return false;
 }
-function chooseCrisis070(){// Watch for a resolved Alpha 0.70 modal; core crisis handler manages dismissal.
- const s=state();if(s.pendingEvent&&game().crisis!=='state070')confirmEventChoice();
-}
 function test(){let s=state(),g=game();return {version:g.version,week:s.weekCount,treasury:g.treasury,unemployment:g.unemployment,generals:s.generals.length,commander:general(s.command.commander).name,ministries:Object.keys(s.ministry).filter(x=>x!=='lastAction'),laws:s.legislation,fronts:Object.keys(s.command.fronts),population:s.workforce.population,bankRisk:s.fiscal.bankRisk}}
 const plugin={ensure:init070,week,chooseTarget,blockAttack,battleChance,capture,panelFor,topStats,mapOverlay,hud,afterRender,handleAction,test,getState:state,forceCoefficient};
 window.REPUBLIC070=plugin;
 init070();sdk.render();
-// Crisis actions are delegated to the legacy modal and choice engine; clear the pending flag after resolution.
-document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act^="crisis:"]');if(t&&state().pendingEvent){setTimeout(chooseCrisis070,0)}});
 })();
