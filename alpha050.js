@@ -234,14 +234,14 @@ function borderEdges(p){let out='';const cs=p.corners;for(const [direction,path]
  ['bottom',`M${xy(cs[4])}L${xy(cs[5])}L${xy(cs[6])}`],
  ['left',`M${xy(cs[6])}L${xy(cs[7])}L${xy(cs[0])}`],
  ['top',`M${xy(cs[0])}L${xy(cs[1])}L${xy(cs[2])}`]
- ]){let next=direction==='right'?cellGrid.get(`${p.r},${p.c+1}`):direction==='bottom'?cellGrid.get(`${p.r+1},${p.c}`):direction==='left'?cellGrid.get(`${p.r},${p.c-1}`):cellGrid.get(`${p.r-1},${p.c}`);if(next?.country===p.country)continue;let stroke=(p.country===selected||next?.country===selected)?'#ead4a6':'#252b2b';let width=(p.country===selected||next?.country===selected)?'2.6':'2';out+=`<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${width}" opacity=".98"/>`}
+ ]){let next=direction==='right'?cellGrid.get(`${p.r},${p.c+1}`):direction==='bottom'?cellGrid.get(`${p.r+1},${p.c}`):direction==='left'?cellGrid.get(`${p.r},${p.c-1}`):cellGrid.get(`${p.r-1},${p.c}`);if(next?.country===p.country)continue;if(!next){out+='<path d="'+path+'" fill="none" stroke="#88a6a2" stroke-width="4" opacity=".38"/><path d="'+path+'" fill="none" stroke="#263b39" stroke-width="1.5"/>';continue}let stroke=(p.country===selected||next?.country===selected)?'#ead4a6':'#252b2b';let width=(p.country===selected||next?.country===selected)?'2.6':'2';out+=`<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${width}" opacity=".98"/>`}
  return out
 }
 
 // Deterministic cartographic layers, cached by zoom band and map mode.
 const atlasCache070=new Map();
 function atlas070(ps,cs,v,mode){
- const band=v.w<550?2:v.w<900?1:0,key=band+':'+mode;
+ const band=v.w<550?2:v.w<900?1:0,key=band;
  if(atlasCache070.has(key))return atlasCache070.get(key);
  const rnd=(n,k)=>{let x=Math.sin(n*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
  const by=new Map(ps.map(p=>[p.id,p]));
@@ -251,10 +251,10 @@ function atlas070(ps,cs,v,mode){
  const p=ps[i],x=p.x,y=p.y;
  out+='<clipPath id="atlasclip'+i+'"><path d="'+p.path+'"/></clipPath><g clip-path="url(#atlasclip'+i+')">';
  if(p.terrain==='mountain'||p.terrain==='hills'){
- let count=p.terrain==='mountain'?7:4;
+ let count=p.terrain==='mountain'?(band?12:8):5;
  for(let j=0;j<count;j++){let xx=x+(rnd(i,j+1)-.5)*43,yy=y+(rnd(i,j+19)-.5)*34,h=7+rnd(i,j+32)*(p.terrain==='mountain'?19:7),w=h*.8;
  out+='<path d="M'+(xx-w)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'Z" fill="#253b35" opacity=".65"/><path d="M'+xx+' '+(yy-h)+'L'+(xx+w)+' '+yy+'L'+(xx+2)+' '+(yy-3)+'Z" fill="#c1c2a3" opacity=".55"/>';
- if(h>17)out+='<path d="M'+(xx-h*.25)+' '+(yy-h*.7)+'L'+xx+' '+(yy-h)+'L'+(xx+h*.3)+' '+(yy-h*.65)+'L'+xx+' '+(yy-h*.76)+'Z" fill="#e1e2d4" opacity=".8"/>';
+ out+=path('M'+(xx-w*.8)+' '+(yy-1)+'L'+(xx-h*.15)+' '+(yy-h*.55)+'L'+xx+' '+(yy-h),'#d0cbb2',.55,'opacity=".45"');if(h>17)out+='<path d="M'+(xx-h*.25)+' '+(yy-h*.7)+'L'+xx+' '+(yy-h)+'L'+(xx+h*.3)+' '+(yy-h*.65)+'L'+xx+' '+(yy-h*.76)+'Z" fill="#e1e2d4" opacity=".8"/>';
  }
  }else if(p.terrain==='forest'){
  for(let j=0;j<20;j++){let xx=x+(rnd(i,j+2)-.5)*55,yy=y+(rnd(i,j+31)-.5)*43,h=3+rnd(i,j+60)*5;out+='<path d="M'+(xx-h*.65)+' '+yy+'L'+xx+' '+(yy-h)+'L'+(xx+h*.65)+' '+yy+'Z" fill="#183c2b" opacity=".62"/>'}
@@ -263,8 +263,22 @@ function atlas070(ps,cs,v,mode){
  }
  // Route between cities using connected land provinces, avoiding mountain passes when possible.
  function route(a,b){let start=by.get(a.province),goal=by.get(b.province);if(!start||!goal)return [];let open=[start.id],dist=new Map([[start.id,0]]),prev=new Map();while(open.length){open.sort((u,v)=>dist.get(u)-dist.get(v));let id=open.shift();if(id===goal.id){let arr=[goal];while(prev.has(id)){id=prev.get(id);arr.unshift(by.get(id))}return arr}let p=by.get(id);for(let n of p.neighbors){let q=by.get(n);if(!q)continue;let d=dist.get(id)+Math.hypot(p.x-q.x,p.y-q.y)*(q.terrain==='mountain'?2.8:q.terrain==='forest'?1.25:1);if(d<(dist.get(n)??Infinity)){dist.set(n,d);prev.set(n,id);if(!open.includes(n))open.push(n)}}}return []}
- let links=new Map();for(let i=0;i<cs.length;i++){let a=cs[i];let near=cs.map((b,j)=>({b,j,d:Math.hypot(a.x-b.x,a.y-b.y)})).filter(q=>q.j!==i).sort((a,b)=>a.d-b.d).slice(0,3);for(let q of near){let k=[i,q.j].sort((a,b)=>a-b).join(':');if(!links.has(k))links.set(k,{a,b:q.b,rail:q===near[0]||a.type==='Capital'&&q.b.type==='Capital'})}}
+ // Rivers follow connected land cells from high ground toward the coast.
+ const coast=p=>p.neighbors.length<4;
+ const usedRiver=new Set();
+ const sources=ps.filter(p=>p.terrain==='mountain').sort((a,b)=>a.x-b.x);
+ for(let i=0;i<sources.length;i+=Math.max(1,Math.floor(sources.length/9))){
+ let p=sources[i];if(usedRiver.has(p.id))continue;
+ let targets=ps.filter(q=>coast(q)&&Math.hypot(q.x-p.x,q.y-p.y)>65).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+ if(!targets.length)continue;
+ let pts=route({province:p.id},{province:targets[0].id});if(pts.length<4)continue;
+ let d='M'+p.x+' '+p.y;
+ for(let j=1;j<pts.length;j++){let a=pts[j-1],b=pts[j],dx=b.x-a.x,dy=b.y-a.y;d+=' C'+(a.x+dx*.33-dy*.18)+' '+(a.y+dy*.33+dx*.18)+' '+(a.x+dx*.66+dy*.18)+' '+(a.y+dy*.66-dx*.18)+' '+b.x+' '+b.y;usedRiver.add(b.id)}
+ out+=path(d,'#233e48',3.6,'opacity=".85"');out+=path(d,'#80b3c1',1.8,'opacity=".9"');
+ }
+ let links=new Map();for(let i=0;i<cs.length;i++){let a=cs[i];let near=cs.map((b,j)=>({b,j,d:Math.hypot(a.x-b.x,a.y-b.y)})).filter(q=>q.j!==i).sort((a,b)=>a.d-b.d).slice(0,3);for(let q of near){let k=[i,q.j].sort((a,b)=>a-b).join(':');if(!links.has(k))links.set(k,{a,b:q.b,rail:q===near[0]||a.name===defs[a.country].capital&&q.b.name===defs[q.b.country].capital})}}
  for(let {a,b,rail} of links.values()){let pts=route(a,b);if(pts.length<2)continue;let d='M'+pts[0].x+' '+pts[0].y;for(let j=1;j<pts.length;j++){let p=pts[j-1],q=pts[j];d+=' Q'+((p.x+q.x)/2+3)+' '+((p.y+q.y)/2-3)+' '+q.x+' '+q.y}out+=path(d,'#252b28',rail?3.5:2.5,'opacity=".8"');out+=path(d,rail?'#bdb7a1':'#d0b886',rail?1.8:1.15,'opacity=".8"');if(rail)out+=path(d,'#32332f',1.8,'stroke-dasharray="1 4" opacity=".95"')}
+ if(band){for(let i=0;i<ps.length;i++){let p=ps[i];if(p.terrain==='mountain'||p.development<45)continue;let q=p.neighbors.map(n=>by.get(n)).filter(Boolean).find(q=>q.country===p.country&&q.development>50&&q.id>p.id);if(q)out+=path('M'+p.x+' '+p.y+'Q'+((p.x+q.x)/2+2)+' '+((p.y+q.y)/2-2)+' '+q.x+' '+q.y,'#b7a481',.7,'opacity=".55"')}}
  for(let i=0;i<cs.length;i++){let c=cs[i],x=c.x,y=c.y;for(let j=0;j<(band?15:7);j++){let xx=x+(rnd(i,j+1)-.5)*23,yy=y+(rnd(i,j+22)-.5)*19;out+='<rect x="'+xx+'" y="'+yy+'" width="'+(2+rnd(i,j+44)*4)+'" height="'+(2+rnd(i,j+66)*3)+'" fill="#c7bca2" stroke="#42413b" stroke-width=".55" opacity=".85"/>'}let p=by.get(c.province);if(p&&p.neighbors.length<4)out+=path('M'+(x+6)+' '+(y+6)+'v9m-4-4q4 6 8 0','#b9d1d1',1.5)}
  out+='</g>';atlasCache070.set(key,out);return out;
 }
@@ -297,6 +311,7 @@ function renderMap050(){const w=world();let svg=$('world');if(!svg||!w)return;
  // Strategic unit counters and visible fronts. Foreign strength remains concealed without espionage.
  if(w.mode==='Military'||w.wars.length){for(const d of w.divisions){const p=provinceById.get(d.province);if(!p)continue;content+=`<g pointer-events="none" transform="translate(${p.x-21} ${p.y-36})"><rect width="43" height="22" rx="2" fill="#35564a" stroke="#e9d8b7" stroke-width="1.2"/><path d="M4 4l9 13M13 4L4 17" stroke="#e8dcc5" stroke-width="1.3"/><text x="31" y="15" text-anchor="middle" font-size="12" font-weight="700" fill="#fff2cd">${Math.round(d.strength)}</text></g>`}}
  if(w.wars.length){for(const war of w.wars){const fronts=provinces.filter(p=>[war.a,war.b].includes(controlled(p))&&p.neighbors.some(id=>{let q=provinceById.get(id);return q&&[war.a,war.b].includes(controlled(q))&&controlled(q)!==controlled(p)}));for(const p of fronts.slice(0,70)){content+=`<circle cx="${p.x}" cy="${p.y}" r="12" fill="#ce7764" fill-opacity=".19" stroke="#fa9e85" stroke-width="1" stroke-dasharray="4 3" pointer-events="none"/>`}}}
+ content+=`<g pointer-events="none" transform="translate(930 650)"><rect width="245" height="48" rx="3" fill="#172b30" opacity=".88"/><path d="M12 14h30" stroke="#d0b886" stroke-width="2"/><text x="49" y="18" fill="#e2d4b8" font-size="10">Road</text><path d="M112 14h30" stroke="#bdb7a1" stroke-width="3"/><path d="M112 14h30" stroke="#32332f" stroke-width="2" stroke-dasharray="1 4"/><text x="149" y="18" fill="#e2d4b8" font-size="10">Railway</text><path d="M12 34h30" stroke="#80b3c1" stroke-width="2"/><text x="49" y="38" fill="#e2d4b8" font-size="10">River</text><path d="M112 39l15-14 15 14Z" fill="#a5ad99"/><text x="149" y="38" fill="#e2d4b8" font-size="10">Highlands</text></g>`;
  content+=`<g pointer-events="none"><path d="M35 678l0-41m-6 7 6-14 6 14" stroke="#e2d4b8" stroke-width="2" fill="none"/><text x="35" y="627" text-anchor="middle" fill="#eddec4" font="14px Georgia">N</text><text x="53" y="701" fill="#aabeb8" font="10px Georgia" letter-spacing="3">CONTINENTAL THEATER</text></g>`;
  content+=window.REPUBLIC070?.mapOverlay()||'';svg.innerHTML=content;svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
  $('maplabel').textContent=w.mode.toUpperCase()+' MAP';$('mapdetail').textContent=`${defs[selected].name} · ${provinces.length} provinces · ${defs.length} sovereign states`;
